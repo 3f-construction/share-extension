@@ -24,9 +24,13 @@ npm run build     # Build MV3 extension into .output/chrome-mv3/
 npm run zip       # Package Chrome Web Store zip
 ```
 
-## Loading Unpacked in Chrome
+## Loading Unpacked in Chrome (Multiple Computers)
 
-1. Run `npm run build`.
+This extension pins a public `"key"` in `wxt.config.ts` so every computer that loads it unpacked gets the exact same Extension ID (`noanicankdlcfljlblfalbbdhggoiiaa`, redirect origin `https://noanicankdlcfljlblfalbbdhggoiiaa.chromiumapp.org`), already registered on `share.3fconstruction.net`.
+
+1. Run `npm install && npm run build` (or copy the built `.output/chrome-mv3/` folder to another computer).
 2. Open `chrome://extensions`, enable **Developer mode**, and click **Load unpacked**.
 3. Select `.output/chrome-mv3/`.
-4. Copy the assigned Extension ID and add `https://<CHROME_EXTENSION_ID>.chromiumapp.org` to `ALLOWED_EXTENSION_REDIRECT_ORIGINS` on `share.3fconstruction.net`.
+4. Click the **3F** toolbar icon (or the orange paperclip in Gmail Compose) and sign in with **3F Google SSO**.
+
+When you are ready to publish to the Chrome Web Store, run `npm run zip` (which automatically strips `"key"` for CWS submission) and add the Store-assigned Extension ID to `ALLOWED_EXTENSION_REDIRECT_ORIGINS`.
