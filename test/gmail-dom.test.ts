@@ -22,6 +22,8 @@ function buildGmailModalComposeHtml(signatureHtml: string): string {
       <div class="to-field">
         <span email="Alice.Smith@Subcontractor.com">Alice</span>
         <span data-hovercard-id="bob@client.org">Bob</span>
+        <div data-hovercard-id="carol.bcc@architect.com">Carol</div>
+        <input name="bcc" value="dave.bcc@engineer.com" />
         <span email="alice.smith@subcontractor.com">Alice Duplicate</span>
         <span email="not-an-email">Bad</span>
         <div aria-label="From"><span email="me@3fconstruction.net">Me</span></div>
@@ -62,10 +64,12 @@ describe('Gmail DOM Integration — Compose detection, recipients, paperclip mou
 
     const modal = regions[0]!;
     expect(extractComposeSubject(modal.container)).toBe('Structural Drawings — Lot 14');
-    // Normalizes lowercase, deduplicates, ignores invalid email & ignores From field
+    // Normalizes lowercase, deduplicates, includes To/Cc/Bcc, ignores invalid email & ignores From field
     expect(extractComposeRecipients(modal.container)).toEqual([
       'alice.smith@subcontractor.com',
       'bob@client.org',
+      'carol.bcc@architect.com',
+      'dave.bcc@engineer.com',
     ]);
 
     const inlineReply = regions[1]!;

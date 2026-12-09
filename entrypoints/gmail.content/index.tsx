@@ -78,7 +78,7 @@ export default defineContentScript({
       if (!inst) return;
 
       const anchorRect = inst.paperclip.element.getBoundingClientRect();
-      const initialRecipients = extractComposeRecipients(container);
+      const readRecipients = () => extractComposeRecipients(container);
       const initialSubject = extractComposeSubject(container);
       inst.paperclip.setActive(true);
 
@@ -93,7 +93,8 @@ export default defineContentScript({
           root.render(
             <ComposePopover
               anchorRect={anchorRect}
-              initialRecipients={initialRecipients}
+              composeContainer={container}
+              readRecipients={readRecipients}
               initialSubject={initialSubject}
               initialFiles={prefillFiles}
               onInsertHtml={(html) => {

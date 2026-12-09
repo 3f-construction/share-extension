@@ -187,32 +187,47 @@ function collectValidEmail(raw: string | null | undefined, out: Set<string>): vo
 }
 
 /**
- * Extracts, normalizes, deduplicates, and validates To/Cc recipient email chips strictly
+ * Extracts, normalizes, deduplicates, and validates To/Cc/Bcc recipient emails strictly
  * scoped to the active compose container.
  */
 export function extractComposeRecipients(container: ParentNode): string[] {
   const emails = new Set<string>();
 
-  // 1. Gmail recipient chips with [email] attribute (standard Gmail compose To/Cc chips)
+  const isFromField = (el: HTMLElement): boolean =>
+    Boolean(
+      el.closest('[aria-label="From"]') ||
+        el.closest('[name="from"]') ||
+        el.getAttribute('name') === 'from',
+    );
+
+  // 1. Gmail recipient chips with [email] attribute (To / Cc / Bcc chips)
   const chipNodes = container.querySelectorAll<HTMLElement>('[email]');
   for (const node of chipNodes) {
-    // Ignore From selector or hidden reply-to metadata if outside To/Cc fields
-    if (node.closest('[aria-label="From"]')) continue;
+    if (isFromField(node)) continue;
     collectValidEmail(node.getAttribute('email'), emails);
   }
 
-  // 2. Hovercard chips (e.g. span[data-hovercard-id*="@"])
-  const hoverNodes = container.querySelectorAll<HTMLElement>('span[data-hovercard-id*="@"]');
+  // 2. Hovercard & PeopleKit chips (span/div/li with data-hovercard-id containing "@")
+  const hoverNodes = container.querySelectorAll<HTMLElement>('[data-hovercard-id*="@"]');
   for (const node of hoverNodes) {
-    if (node.closest('[aria-label="From"]')) continue;
+    if (isFromField(node)) continue;
     collectValidEmail(node.getAttribute('data-hovercard-id'), emails);
   }
 
-  // 3. Plain inputs (name="to", name="cc", or hidden recipient inputs)
+  // 3. Hidden & visible To / Cc / Bcc inputs (including uncommitted combobox text)
   const inputs = container.querySelectorAll<HTMLInputElement>(
-    'input[name="to"], input[name="cc"], input[aria-label*="To recipients" i], input[aria-label*="Cc recipients" i]',
+    [
+      'input[name="to"]',
+      'input[name="cc"]',
+      'input[name="bcc"]',
+      'input[aria-label*="To recipients" i]',
+      'input[aria-label*="Cc recipients" i]',
+      'input[aria-label*="Bcc recipients" i]',
+      'input[role="combobox"]',
+    ].join(', '),
   );
   for (const input of inputs) {
+    if (isFromField(input)) continue;
     collectValidEmail(input.value, emails);
   }
 
