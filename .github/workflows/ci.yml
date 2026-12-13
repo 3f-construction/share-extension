@@ -1,0 +1,65 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  verify:
+    name: Typecheck, Test & Build MV3
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Run Vitest suite
+        run: npm test
+
+      - name: Build Chrome Web Store zip (without key)
+        run: |
+          npm run zip
+          unzip -p .output/*-chrome.zip manifest.json | node -e '
+            const m = JSON.parse(require("fs").readFileSync(0, "utf8"));
+            if (m.key) throw new Error("CWS zip must not contain manifest.key");
+            console.log("Verified CWS zip manifest.json (no key)");
+          '
+
+      - name: Build unpacked MV3 bundle (pinned Extension ID)
+        run: npm run build
+
+      - name: Verify pinned manifest key and minimal permissions
+        run: |
+          node -e '
+            const fs = require("fs");
+            const m = JSON.parse(fs.readFileSync(".output/chrome-mv3/manifest.json", "utf8"));
+            if (!m.key) throw new Error("Expected pinned manifest.key in unpacked build");
+            const perms = [...(m.permissions || [])].sort().join(",");
+            if (perms !== "identity,offscreen,storage") {
+              throw new Error("Unexpected manifest permissions: " + perms);
+            }
+            console.log("Verified unpacked manifest.json (permissions:", perms, ")");
+          '
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: 3f-secure-share-chrome-mv3
+          path: |
+            .output/chrome-mv3
+            .output/*-chrome.zip
+          retention-days: 14

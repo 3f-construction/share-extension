@@ -1,0 +1,109 @@
+name: Release Chrome Extension
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag (e.g. v1.0.0 — leave empty to use package.json version)'
+        required: false
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Build & Publish GitHub Release
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Typecheck & Test
+        run: |
+          npm run typecheck
+          npm test
+
+      - name: Determine release tag
+        id: meta
+        run: |
+          if [ "${{ github.ref_type }}" = "tag" ]; then
+            TAG="${{ github.ref_name }}"
+          elif [ -n "${{ inputs.tag }}" ]; then
+            TAG="${{ inputs.tag }}"
+          else
+            PKG_VER=$(node -p "require('./package.json').version")
+            TAG="v${PKG_VER}"
+          fi
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "Release tag: ${TAG}"
+
+      - name: Build unpacked MV3 extension (pinned Extension ID)
+        run: |
+          npm run build
+          mkdir -p release-artifacts
+          rm -rf /tmp/3f-secure-share-chrome
+          cp -r .output/chrome-mv3 /tmp/3f-secure-share-chrome
+          (cd /tmp && zip -r "$GITHUB_WORKSPACE/release-artifacts/3f-secure-share-chrome-unpacked.zip" 3f-secure-share-chrome)
+
+      - name: Build Chrome Web Store upload zip (no manifest key)
+        run: |
+          npm run zip
+          CWS_ZIP=$(ls .output/*-chrome.zip | head -n 1)
+          cp "$CWS_ZIP" release-artifacts/3f-secure-share-cws-upload.zip
+
+      - name: Generate SHA-256 checksums
+        run: |
+          (cd release-artifacts && sha256sum 3f-secure-share-chrome-unpacked.zip 3f-secure-share-cws-upload.zip > checksums.txt)
+          cat release-artifacts/checksums.txt
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.meta.outputs.tag }}
+        run: |
+          NOTES=$(cat <<'EOF'
+          ## 3F Secure Share for Gmail — Chrome Extension
+
+          ### Quick Install (No Developer Tools Needed)
+          1. Download **`3f-secure-share-chrome-unpacked.zip`** below and unzip it to a permanent folder (e.g. `Documents/3f-secure-share-chrome`).
+          2. Open `chrome://extensions` in Chrome (or Edge / Brave / Arc).
+          3. Turn on **Developer mode** (top-right toggle).
+          4. Click **Load unpacked** and select the unzipped **`3f-secure-share-chrome`** folder.
+          5. Pin **3F Secure Share** to your Chrome toolbar, then click it (or the orange paperclip in Gmail Compose) and sign in with **3F Google SSO**.
+
+          ### Release Assets
+          - **`3f-secure-share-chrome-unpacked.zip`** — Ready to unzip & Load Unpacked on any Mac/Windows computer (includes pinned Extension ID `noanicankdlcfljlblfalbbdhggoiiaa`, pre-authorized on `share.3fconstruction.net`).
+          - **`3f-secure-share-cws-upload.zip`** — Clean package without `"key"` for uploading to the Chrome Web Store Developer Dashboard.
+          - **`checksums.txt`** — SHA-256 verification checksums.
+          EOF
+          )
+
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" \
+              release-artifacts/3f-secure-share-chrome-unpacked.zip \
+              release-artifacts/3f-secure-share-cws-upload.zip \
+              release-artifacts/checksums.txt \
+              --clobber
+            gh release edit "$TAG" --notes "$NOTES"
+          else
+            gh release create "$TAG" \
+              release-artifacts/3f-secure-share-chrome-unpacked.zip \
+              release-artifacts/3f-secure-share-cws-upload.zip \
+              release-artifacts/checksums.txt \
+              --title "3F Secure Share for Gmail ${TAG}" \
+              --notes "$NOTES"
+          fi
