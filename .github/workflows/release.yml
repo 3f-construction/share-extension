@@ -65,9 +65,10 @@ jobs:
           CWS_ZIP=$(ls .output/*-chrome.zip | head -n 1)
           cp "$CWS_ZIP" release-artifacts/3f-secure-share-cws-upload.zip
 
-      - name: Generate SHA-256 checksums
+      - name: Copy Windows installer & generate SHA-256 checksums
         run: |
-          (cd release-artifacts && sha256sum 3f-secure-share-chrome-unpacked.zip 3f-secure-share-cws-upload.zip > checksums.txt)
+          cp scripts/install-windows.ps1 release-artifacts/install-windows.ps1
+          (cd release-artifacts && sha256sum 3f-secure-share-chrome-unpacked.zip 3f-secure-share-cws-upload.zip install-windows.ps1 > checksums.txt)
           cat release-artifacts/checksums.txt
 
       - name: Publish GitHub Release
@@ -78,7 +79,14 @@ jobs:
           NOTES=$(cat <<'EOF'
           ## 3F Secure Share for Gmail — Chrome Extension
 
-          ### Quick Install (No Developer Tools Needed)
+          ### Windows Quick Install (PowerShell One-Liner)
+          Open **PowerShell** and paste:
+          ```powershell
+          irm https://raw.githubusercontent.com/3f-construction/share-extension/main/scripts/install-windows.ps1 | iex
+          ```
+          This downloads and SHA-256 verifies the latest build, installs it to `%LOCALAPPDATA%\3FConstruction\3f-secure-share-chrome`, copies the path to your clipboard, and opens `chrome://extensions`.
+
+          ### Manual Install (Mac or Windows — No Developer Tools Needed)
           1. Download **`3f-secure-share-chrome-unpacked.zip`** below and unzip it to a permanent folder (e.g. `Documents/3f-secure-share-chrome`).
           2. Open `chrome://extensions` in Chrome (or Edge / Brave / Arc).
           3. Turn on **Developer mode** (top-right toggle).
@@ -87,6 +95,7 @@ jobs:
 
           ### Release Assets
           - **`3f-secure-share-chrome-unpacked.zip`** — Ready to unzip & Load Unpacked on any Mac/Windows computer (includes pinned Extension ID `noanicankdlcfljlblfalbbdhggoiiaa`, pre-authorized on `share.3fconstruction.net`).
+          - **`install-windows.ps1`** — Windows PowerShell installer/updater script.
           - **`3f-secure-share-cws-upload.zip`** — Clean package without `"key"` for uploading to the Chrome Web Store Developer Dashboard.
           - **`checksums.txt`** — SHA-256 verification checksums.
           EOF
@@ -96,6 +105,7 @@ jobs:
             gh release upload "$TAG" \
               release-artifacts/3f-secure-share-chrome-unpacked.zip \
               release-artifacts/3f-secure-share-cws-upload.zip \
+              release-artifacts/install-windows.ps1 \
               release-artifacts/checksums.txt \
               --clobber
             gh release edit "$TAG" --notes "$NOTES"
@@ -103,6 +113,7 @@ jobs:
             gh release create "$TAG" \
               release-artifacts/3f-secure-share-chrome-unpacked.zip \
               release-artifacts/3f-secure-share-cws-upload.zip \
+              release-artifacts/install-windows.ps1 \
               release-artifacts/checksums.txt \
               --title "3F Secure Share for Gmail ${TAG}" \
               --notes "$NOTES"

@@ -8,11 +8,30 @@ Compatible with **Google Chrome**, **Microsoft Edge**, **Brave**, and **Arc** (C
 
 ## Quick Install (Recommended — No Developer Tools Required)
 
+### Windows (PowerShell One-Liner)
+
+Open **PowerShell** (Start → type `PowerShell`) and paste:
+
+```powershell
+irm https://raw.githubusercontent.com/3f-construction/share-extension/main/scripts/install-windows.ps1 | iex
+```
+
+**What this script does** ([scripts/install-windows.ps1](scripts/install-windows.ps1)):
+1. Downloads the latest release zip from GitHub and verifies its **SHA-256 checksum** (no Admin rights, Node.js, or Git required).
+2. Extracts it cleanly to `%LOCALAPPDATA%\3FConstruction\3f-secure-share-chrome` (safe from Downloads cleanup, and supports clean in-place updates).
+3. Copies the install folder path to your clipboard and opens Chrome to `chrome://extensions`.
+4. In Chrome: toggle **Developer mode** ON → click **Load unpacked** → press **`Ctrl+V`** → press **Enter** → click **Select Folder**.
+5. Pin **3F Secure Share** to your Chrome toolbar, refresh Gmail, and click **Sign in with 3F Google SSO**.
+
+*(To update later on Windows, just re-run the same PowerShell command and click **Reload (`↻`)** in `chrome://extensions`. To uninstall local files, download `install-windows.ps1` and run `.\install-windows.ps1 -Uninstall`.)*
+
+---
+
+### Mac & Manual Windows Install (Direct Download)
+
 Use the permanent download link below on any Mac or Windows computer. No Node.js, Git, or terminal is required:
 
 > **[Download Latest Extension (`3f-secure-share-chrome-unpacked.zip`)](https://github.com/3f-construction/share-extension/releases/latest/download/3f-secure-share-chrome-unpacked.zip)**
-
-### Step-by-Step Installation
 
 1. **Download & Unzip**
    - Click the download link above to save `3f-secure-share-chrome-unpacked.zip`.
